@@ -1,0 +1,20 @@
+JOINT EFFORT V2 ARM PRINT LIST
+17 STL files and 31 prints per arm
+
+1 x J1 Base Housing 
+1 x J2 Shoulder Housing 
+1 x Upper Arm Link 
+1 x Forearm Link 
+1 x J5 Wrist Housing 
+1 x J5 Motor Carrier 
+1 x J6 Tool Housing 
+4 x Service Cap 
+1 x Shoulder Cap 
+1 x Tool Motor Cap 
+2 x Link Access Panel 
+3 x Bearing Service Cover 
+3 x Main Bearing Sleeve Cup 
+3 x Main Bearing Spacer 
+3 x Main Bearing Collar 
+3 x Main Bearing Washer 
+1 x Iron Holder 
