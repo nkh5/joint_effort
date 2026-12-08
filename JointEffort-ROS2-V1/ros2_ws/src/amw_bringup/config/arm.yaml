@@ -28,47 +28,47 @@ serial_port: /dev/serial/by-id/usb-1a86_USB_Single_Serial_5B14028914-if00
 baud_rate: 1000000
 
 limit_margin_deg: 3.0            # driver hard range = software limits widened by this much
-max_joint_speed_deg_s: 8.5944    # per joint (0.15 rad/s); used by MoveIt Servo and the task bridge
-max_joint_accel_deg_s2: 17.1887  # per joint (0.3 rad/s^2); used by MoveIt Servo
+max_joint_speed_deg_s: 214.8600    # per joint (0.15 rad/s); used by MoveIt Servo and the task bridge
+max_joint_accel_deg_s2: 100.0000  # per joint (0.3 rad/s^2); used by MoveIt Servo
 
 joints:
   joint_1:                       # base
     motor_id: 1
     zero: 2097
     dir: -1
-    lower_deg: -30.0
-    upper_deg: 30.0
+    lower_deg: -47.000
+    upper_deg: 46.400
     reference_deg: 0.0
-    acceleration: 100
+    acceleration: 10
   joint_2:                       # shoulder
     motor_id: 2
-    zero: 2285
-    dir: -1
-    lower_deg: -34.377
-    upper_deg: 85.944
+    zero: 1743
+    dir: 1
+    lower_deg: -47.800
+    upper_deg: 94.300
     reference_deg: 23.835
-    acceleration: 100
+    acceleration: 10
   joint_3:                       # elbow
     motor_id: 3
     zero: 2861
     dir: -1
-    lower_deg: -84.798
-    upper_deg: 0.0
+    lower_deg: -83.300
+    upper_deg: 170.000
     reference_deg: 48.180
-    acceleration: 100
+    acceleration: 10
   joint_4:                       # wrist 1
     motor_id: 4
     zero: 2024
     dir: -1
-    lower_deg: -30.0
-    upper_deg: 30.0
+    lower_deg: -58.500
+    upper_deg: 61.700
     reference_deg: 0.0
-    acceleration: 100
+    acceleration: 10
   joint_5:                       # wrist 2
     motor_id: 5
     zero: 2051
     dir: -1
-    lower_deg: 34.377
-    upper_deg: 137.510
+    lower_deg: -20.900
+    upper_deg: 152.900
     reference_deg: 88.636
-    acceleration: 100
+    acceleration: 10

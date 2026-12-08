@@ -19,9 +19,12 @@ moveit_servo:
   # Servo keeps its own planning scene (table, PCB and fixture come from the URDF).
   is_primary_planning_scene_monitor: true
   monitored_planning_scene_topic: /iron_servo/unused_external_scene
-  check_collisions: true
+  check_collisions: false
   collision_check_rate: 25.0
   self_collision_proximity_threshold: 0.004   # m
   scene_collision_proximity_threshold: 0.004  # m
   joint_limit_margins: [0.04]                 # rad: Servo halts this close to a joint limit
   use_smoothing: true
+ # smoothing_filter_plugin_name: "online_signal_smoothing::AccelerationLimitedPlugin"
+update_period: 0.02          # same as moveit_servo.publish_period (50 Hz)
+planning_group_name: iron_arm

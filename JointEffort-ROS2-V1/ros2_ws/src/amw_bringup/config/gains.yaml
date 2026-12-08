@@ -11,8 +11,8 @@
 # These are the values the old launch file wrote at every start (as of 2026-11-13).
 # punch is left out (not tracked before); add it per joint if you change it.
 joints:
-  joint_1: {p: 20, i: 10, d: 10, deadband: 0}
-  joint_2: {p: 100, i: 10, d: 70, deadband: 0}
-  joint_3: {p: 100, i: 10, d: 70, deadband: 0}
-  joint_4: {p: 40, i: 10, d: 10, deadband: 0}
-  joint_5: {p: 40, i: 0, d: 20, deadband: 1}
+  joint_1: {p: 16, i: 0, d: 48, deadband: 2}
+  joint_2: {p: 16, i: 0, d: 48, deadband: 2}
+  joint_3: {p: 16, i: 0, d: 48, deadband: 2}
+  joint_4: {p: 16, i: 0, d: 48, deadband: 2}
+  joint_5: {p: 16, i: 0, d: 48, deadband: 2}

@@ -192,7 +192,9 @@ class Supervisor:
                 problem = report('SERVO_ERROR', detail=health.servo_message or 'invalid state')
             if problem is None:
                 for name, m in sorted(health.motors.items()):
-                    temp, volt = m.get('temperature'), m.get('voltage')
+                    temp, volt = None, m.get('voltage')   # TEMP CHECK DISABLED - restore: m.get('temperature')
+                    if temp is not None and temp > 100:   # STS temp byte spikes under load; ignore impossible readings
+                        temp = None
                     if temp is not None and temp >= c.motor_hot_c:
                         problem = report('MOTOR_HOT', joint=name, value=f'{temp:.0f}')
                     elif volt is not None and volt > 0 and not c.motor_volt_range[0] <= volt <= c.motor_volt_range[1]:

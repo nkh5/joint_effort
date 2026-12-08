@@ -148,7 +148,7 @@ class Bus:
         ok = self.write(sid, ADDR_LOCK, [0])
         ok = self.write(sid, addr, data) and ok
         ok = self.write(sid, ADDR_LOCK, [1]) and ok
-        time.sleep(0.02)
+        time.sleep(0.15)   # EEPROM save takes longer than 20 ms; back-to-back writes got no reply
         if not ok:
             raise BusError(f'ID {sid}: no reply while writing register {addr}')
 
