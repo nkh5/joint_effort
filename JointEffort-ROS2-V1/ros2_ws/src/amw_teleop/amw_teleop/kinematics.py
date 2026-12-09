@@ -177,3 +177,15 @@ def differential_step(robot, arm, q, linear, angular, model, dt=0.02):
     status = 'joint_limit' if blocked else ('singularity' if smallest < threshold else 'ok')
     return qdot, {'status': status, 'blocked': blocked, 'min_singular_value_m': smallest,
                   'task_residual': float(np.linalg.norm(reduced @ qdot - request))}
+
+
+def joint_move_step(q, target, speed, gain=2.0, tolerance=np.radians(0.3)):
+    """One tick of a straight joint-space move to `target` (rad): proportional to the remaining error,
+    scaled down together so no joint exceeds `speed` (rad/s). All joints arrive at the same time and
+    ease in at the end. Returns (qdot, done); done once every joint is within `tolerance`."""
+    error = np.asarray(target, dtype=float) - np.asarray(q, dtype=float)
+    if np.max(np.abs(error)) < tolerance:
+        return np.zeros(len(error)), True
+    qdot = gain * error
+    qdot *= min(1.0, speed / np.max(np.abs(qdot)))
+    return qdot, False

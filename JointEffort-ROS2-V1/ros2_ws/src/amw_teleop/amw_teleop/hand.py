@@ -1,7 +1,7 @@
 """Joy-Con pointing: while ZL is held, the iron points the way the Joy-Con points. Pure Python + numpy.
 
   Neutral: the Joy-Con held upright (long side vertical, stick facing you) = the iron pointing straight
-  down. D-pad left stores the Joy-Con's current pose as that neutral ("recentre").
+  down. The minus button stores the Joy-Con's current pose as that neutral ("recentre").
 
   1. Orientation tracks the Joy-Con all the time: gyro integration (bias already removed by amw_joycon),
      with the accelerometer's gravity direction slowly pulling tilt back so it does not drift

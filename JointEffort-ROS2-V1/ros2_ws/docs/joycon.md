@@ -7,7 +7,8 @@ A left Joy-Con, held upright in one hand, replaces the Pico joystick.
 | stick | tip x/y (rate: further = faster; both directions reversed by `stick_signs: [-1, -1]`) |
 | hold **L** + stick up/down | tip down/up (half the x/y speed; `z_sign: -1` = stick up moves down) |
 | hold **ZL** + point the Joy-Con | the iron points the way the Joy-Con points: Joy-Con upright (long side vertical, stick facing you) = iron straight down; tilt it and the iron tilts the same way. Release ZL to freeze the iron. Stick ignored. |
-| D-pad left | "this is upright": hold the Joy-Con upright and press it to set the neutral pose (any time) |
+| minus | "this is upright": hold the Joy-Con upright and press it to set the neutral pose (any time) |
+| D-pad left | move the arm to the demo pose (`goto_pose_deg` in teleop.yaml) at `goto_speed_deg_s`; arm must be ON. Moving the stick or holding L/ZL cancels it. |
 | D-pad right | ON / OFF |
 | D-pad up / down | speed level +2 / -2 (1..20, 10 = 1x) |
 
@@ -20,7 +21,7 @@ kernel's hid-nintendo driver creates, `Joy-Con (L)` and `Joy-Con (L) (IMU)`, and
 Joy-Con's own sample clock). `amw_teleop` turns the stick into tip velocity. It also tracks the
 Joy-Con's orientation all the time (gyro, with gravity correcting the tilt drift); while ZL is held it
 swings the iron toward the direction the Joy-Con's long side points, relative to the neutral pose set
-with D-pad left (hand.py). Without a neutral, the first ZL press uses the pose at that moment.
+with minus (hand.py). Without a neutral, the first ZL press uses the pose at that moment.
 At start, `amw_joycon` measures the gyro bias and stick centre: **leave the Joy-Con still for a
 second** (e.g. on the table) before it says `Ready.`
 
@@ -122,7 +123,7 @@ amw status
 | D-pad up a few times, then down | `level` in `amw status` goes 12, 14 ... and back; full stick gets faster / slower |
 | hold L, stick up / down | tip goes down / up only, no x/y |
 | push the stick, then press L | `MODE_CHANGED` "centre the stick"; let go, it carries on in z |
-| hold the Joy-Con upright, press D-pad left | terminal 1: `Joy-Con neutral set (D-pad left)` |
+| hold the Joy-Con upright, press minus | terminal 1: `Joy-Con neutral set (minus)` |
 | hold ZL (Joy-Con still upright) | the iron swings slowly to straight down and stops |
 | still ZL: tip the Joy-Con top away ~20 deg | the iron tilts ~20 deg about world X; tip it back and it follows |
 | still ZL: tip it to the side | the iron tilts about world Y |

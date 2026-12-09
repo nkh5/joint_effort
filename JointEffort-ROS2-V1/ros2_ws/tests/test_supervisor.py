@@ -146,10 +146,18 @@ class SupervisorTests(unittest.TestCase):
     def test_recenter_counts_presses_in_any_state(self):
         d = Driver()
         d.run(0.1)
-        d.press(5)
+        d.press(6)
+        d.turn_on()
+        d.press(6)
+        self.assertEqual(d.s.recenters, 2)
+        self.assertEqual(d.s.gotos, 0)
+        self.assertEqual(d.s.state, 'active')
+
+    def test_goto_counts_dpad_left_presses(self):
+        d = Driver()
         d.turn_on()
         d.press(5)
-        self.assertEqual(d.s.recenters, 2)
+        self.assertEqual((d.s.gotos, d.s.recenters), (1, 0))
         self.assertEqual(d.s.state, 'active')
 
     def test_mode_while_off_only_changes_mode(self):

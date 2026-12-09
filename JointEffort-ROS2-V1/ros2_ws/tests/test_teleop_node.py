@@ -95,7 +95,7 @@ def install_stubs():
     mod('std_srvs'), mod('std_srvs.srv', Trigger=msg())
 
 
-L, ZL, UP, DOWN, ON, LEFT = 0, 1, 2, 3, 4, 5
+L, ZL, UP, DOWN, ON, LEFT, MINUS = 0, 1, 2, 3, 4, 5, 6
 
 
 class TeleopNodeTest(unittest.TestCase):
@@ -247,7 +247,7 @@ class TeleopNodeTest(unittest.TestCase):
     def test_zl_points_the_iron_like_the_joycon(self):
         self.gyro = (0.0, 0.0, 0.0)
         self.step(0.1)
-        self.press(LEFT)                           # Joy-Con upright: this is "iron straight down"
+        self.press(MINUS)                           # Joy-Con upright: this is "iron straight down"
         self.press(ON)
         self.step(0.3)
         self.buttons[ZL] = 1
@@ -264,7 +264,7 @@ class TeleopNodeTest(unittest.TestCase):
     def test_twisting_the_joycon_does_not_move_the_target(self):
         self.gyro = (0.0, 0.0, 0.0)
         self.step(0.1)
-        self.press(LEFT)
+        self.press(MINUS)
         before = self.n.orient.r.copy()
         self.gyro = (0.0, 0.8, 0.0)                # twist about the long (y) axis for 0.5 s
         self.step(0.5)
@@ -278,7 +278,7 @@ class TeleopNodeTest(unittest.TestCase):
     def test_tilting_the_joycon_tilts_the_target(self):
         self.gyro = (0.0, 0.0, 0.0)
         self.step(0.1)
-        self.press(LEFT)
+        self.press(MINUS)
         self.n.orient.gain = 0.0                   # the fake accel below does not turn with the gyro
         self.gyro = (0.5, 0.0, 0.0)                # tilt about Joy-Con x for 0.4 s (~11 deg)
         self.step(0.4)
@@ -287,6 +287,61 @@ class TeleopNodeTest(unittest.TestCase):
         target = iron_target(hand_tilt(self.n.neutral, self.n.orient.r, self.n.long_axis), **self.n.hand_cfg)
         tilt_deg = np.degrees(np.arccos(-target[2]))
         self.assertAlmostEqual(tilt_deg, np.degrees(0.2) * self.n.hand_cfg['scale'], delta=1.5)
+
+    def joints(self):
+        return np.array([self.q[n] for n in self.n.names])
+
+    def run_servo(self, seconds):
+        """Like step(), but the fake arm follows the joint velocities sent to Servo."""
+        for _ in range(int(round(seconds / 0.02))):
+            self.step()
+            jog = self.f.pubs['/iron_servo/delta_joint_cmds']
+            if jog:
+                for name, v in zip(jog[-1].joint_names, jog[-1].velocities):
+                    self.q[name] += v * 0.02
+
+    def test_dpad_left_moves_to_the_goto_pose(self):
+        self.step(0.1)
+        self.press(ON)
+        self.step(0.3)
+        self.press(LEFT)
+        self.assertTrue(self.status()['goto'])
+        sent = self.f.pubs['/iron_servo/delta_joint_cmds'][-1].velocities
+        self.assertLessEqual(max(abs(v) for v in sent), self.n.goto_speed + 1e-9)
+        self.run_servo(10.0)
+        np.testing.assert_allclose(self.joints(), self.n.goto_target, atol=np.radians(0.3))
+        st = self.status()
+        self.assertFalse(st['goto'])
+        self.assertEqual(st['state'], 'active')
+        self.assertIn('reached the goto pose', [t for _, t in st['events']])
+        self.assertEqual(self.f.pubs['/iron_servo/delta_joint_cmds'][-1].velocities, [0.0] * 5)
+
+    def test_goto_is_cancelled_by_the_stick(self):
+        self.step(0.1)
+        self.press(ON)
+        self.step(0.3)
+        self.press(LEFT)
+        self.run_servo(0.3)
+        self.axes[0] = 1.0
+        self.step()
+        self.assertFalse(self.status()['goto'])
+        self.assertIn('goto pose cancelled', [t for _, t in self.status()['events']])
+
+    def test_goto_needs_the_arm_on(self):
+        self.step(0.1)
+        self.press(LEFT)
+        self.step(0.2)
+        self.assertFalse(self.status()['goto'])
+        self.assertEqual(self.f.pubs['/iron_servo/delta_joint_cmds'], [])
+        self.assertTrue(any(level == 'warn' and 'turn the arm ON' in m for level, m in self.f.logs))
+
+    def test_minus_sets_the_neutral_and_dpad_left_does_not(self):
+        self.gyro = (0.0, 0.0, 0.0)
+        self.step(0.1)
+        self.press(LEFT)
+        self.assertIsNone(self.n.neutral)
+        self.press(MINUS)
+        self.assertIsNotNone(self.n.neutral)
 
     def test_zl_without_imu_turns_off(self):
         self.step(0.1)

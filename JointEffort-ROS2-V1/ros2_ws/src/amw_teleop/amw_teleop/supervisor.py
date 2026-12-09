@@ -13,7 +13,9 @@ Joy-Con (Joy message from amw_joycon; indices in teleop.yaml)
   z_button  (held)   L: stick up/down moves the tip up/down instead of x/y      -> mode 'z'
   rotate_button (held) ZL: the iron points the way the Joy-Con points (stick ignored) -> mode 'rotation'
   neither held       stick x/y moves the tip in x/y                              -> mode 'translation'
-  recenter_button    D-pad left: the Joy-Con's current pose becomes "iron straight down" (counted in
+  goto_button        D-pad left: move the arm to the demo pose (goto_pose_deg in teleop.yaml; counted in
+                     `gotos`, the node does the move). Only while ON; the stick, L or ZL cancels it.
+  recenter_button    minus: the Joy-Con's current pose becomes "iron straight down" (counted in
                      `recenters`; the node reads it). Works in any state.
 A mode change pauses only if the stick is pushed and the new mode uses the stick; centre it to go on.
 
@@ -40,7 +42,8 @@ class Config:
     speed_down_button: int = 3             # D-pad down
     z_button: int = 0                      # L (held)
     rotate_button: int = 1                 # ZL (held)
-    recenter_button: int = 5               # D-pad left
+    goto_button: int = 5                   # D-pad left
+    recenter_button: int = 6               # minus
     speed_step: int = 2
     start_level: int = 10
     deadzone: float = 0.12
@@ -57,10 +60,10 @@ class Config:
     @property
     def buttons(self):
         return (self.on_button, self.speed_up_button, self.speed_down_button, self.z_button, self.rotate_button,
-                self.recenter_button)
+                self.goto_button, self.recenter_button)
 
     def __post_init__(self):
-        if (len(self.stick_axes) != 2 or len(set(self.stick_axes)) != 2 or len(set(self.buttons)) != 6
+        if (len(self.stick_axes) != 2 or len(set(self.stick_axes)) != 2 or len(set(self.buttons)) != len(self.buttons)
                 or min(*self.stick_axes, *self.buttons) < 0
                 or any(s not in (-1.0, 1.0) for s in self.stick_signs) or len(self.stick_signs) != 2
                 or not 1 <= self.speed_step <= 10 or not 1 <= self.start_level <= LEVEL_MAX
@@ -95,7 +98,8 @@ class Supervisor:
         self.last_joy = -math.inf
         self.centred_since = None
         self.prev = None                         # buttons of the last report: no edge on connect
-        self.recenters = 0                       # D-pad left presses
+        self.recenters = 0                       # minus presses
+        self.gotos = 0                           # D-pad left presses
         self.events = deque(maxlen=12)
         self._last_event = None
 
@@ -158,6 +162,8 @@ class Supervisor:
                 if level != self.level:
                     self.level = level
                     self.log(now, f'speed level {level}')
+        if pressed[c.goto_button]:
+            self.gotos += 1
         if pressed[c.recenter_button]:
             self.recenters += 1
             self.log(now, 'Joy-Con neutral set')

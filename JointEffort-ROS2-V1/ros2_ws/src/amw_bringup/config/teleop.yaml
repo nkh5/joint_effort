@@ -14,7 +14,13 @@ amw_teleop:
     speed_down_button: 3           # D-pad down: speed level - speed_step
     z_button: 0                    # L held: stick up/down moves the tip up/down
     rotate_button: 1               # ZL held: the iron points the way the Joy-Con points (stick ignored)
-    recenter_button: 5             # D-pad left: hold the Joy-Con upright and press = "iron straight down"
+    recenter_button: 6             # minus: hold the Joy-Con upright and press = "iron straight down"
+    goto_button: 5                 # D-pad left: move the arm to goto_pose_deg (arm ON; stick, L or ZL cancels)
+    goto_pose_deg: [-8.0, 21.0, -28.0, 15.0, 109.0]   # joint_1..5: tilt-demo pose
+    goto_speed_deg_s: 20.0         # fastest joint during that move
+    goto_button: 5                 # D-pad left: move the arm to goto_pose_deg (arm ON; stick, L or ZL cancels)
+    goto_pose_deg: [-8.0, 21.0, -28.0, 15.0, 109.0]   # joint_1..5: tilt-demo pose
+    goto_speed_deg_s: 20.0         # fastest joint during that move
     speed_step: 2                  # levels per press (1..20; 10 = 1x)
     start_level: 10
     stick_deadzone: 0.12           # round deadzone (fraction of full stick); raise for stronger tremor
@@ -26,8 +32,8 @@ amw_teleop:
     # --- ZL pointing: Joy-Con upright (long side vertical, stick facing you) = iron straight down; ---
     # --- tilting the Joy-Con tilts the iron away from vertical. D-pad left sets that upright pose.   ---
     # Axis numbers are the Joy-Con's gyro axes as `amw joystick` shows them (0 x, 1 y, 2 z):
-    hand_long_axis: 1              # the axis that moves when you twist the upright Joy-Con about its long side
-    hand_axes: [0, 2]              # the other two: [tilts the iron about world X, about world Y]
+    hand_long_axis: 0              # the axis that moves when you twist the upright Joy-Con about its long side
+    hand_axes: [1, 2]              # the other two: [tilts the iron about world X, about world Y]
     hand_signs: [1.0, 1.0]         # flip one if the iron tilts the opposite way to the Joy-Con
     hand_scale: 1.0                # iron tilt per Joy-Con tilt (0.5 = half, steadier)
     hand_max_angle_deg: 60.0       # most the iron tilts from vertical

@@ -34,7 +34,7 @@ from std_srvs.srv import Trigger
 
 from .core import velocity
 from .hand import Orientation, hand_tilt, iron_target, point_velocity
-from .kinematics import Robot, differential_step
+from .kinematics import Robot, differential_step, joint_move_step
 from .supervisor import Config, Health, Supervisor
 
 PERIOD = 0.02            # s, 50 Hz like Servo and the controller
@@ -61,7 +61,8 @@ class Teleop(Node):
             stick_axes=tuple(param('stick_axes', [0, 1])), stick_signs=tuple(param('stick_signs', [1.0, 1.0])),
             on_button=param('on_button', 4), speed_up_button=param('speed_up_button', 2),
             speed_down_button=param('speed_down_button', 3), z_button=param('z_button', 0),
-            rotate_button=param('rotate_button', 1), recenter_button=param('recenter_button', 5),
+            rotate_button=param('rotate_button', 1), goto_button=param('goto_button', 5),
+            recenter_button=param('recenter_button', 6),
             speed_step=param('speed_step', 2),
             start_level=param('start_level', 10), deadzone=param('stick_deadzone', 0.12),
             expo=param('stick_expo', 0.6), centre_time=param('centre_time_s', 0.2),
@@ -83,13 +84,30 @@ class Teleop(Node):
             raise RuntimeError('hand_long_axis and hand_axes must use each of 0, 1, 2 once; hand_signs and z_sign '
                                'must be 1.0 or -1.0 (teleop.yaml)')
         self.orient = Orientation(param('hand_gravity_gain', 1.0))
-        self.neutral = None                       # Joy-Con pose that means "iron straight down" (D-pad left)
+        self.neutral = None                       # Joy-Con pose that means "iron straight down" (minus)
         self.recenters = 0
         self.imu_time = -math.inf
         self.model = {k: param(k, d) for k, d in [
             ('task_max_linear_speed_m_s', 0.02), ('task_max_angular_speed_rad_s', 0.2),
             ('task_orientation_length_m', 0.12), ('task_damping_m', 0.002), ('task_min_singular_value_m', 0.003),
             ('joint_limit_margin_rad', 0.05), ('max_joint_velocity_rad_s', 0.15)]}
+
+        # D-pad left: move to this pose (straight joint-space move at goto_speed_deg_s)
+        pose = [float(v) for v in param('goto_pose_deg', [-8.0, 21.0, -28.0, 15.0, 109.0])]
+        if len(pose) != 5 or not all(math.isfinite(v) for v in pose):
+            raise RuntimeError('goto_pose_deg needs five angles in degrees (teleop.yaml)')
+        self.goto_target = np.radians(pose)
+        margin = self.model['joint_limit_margin_rad']
+        for name, q, (lo, hi) in zip(self.names, self.goto_target, self.limits):
+            if not lo + margin <= q <= hi - margin:
+                raise RuntimeError(f'goto_pose_deg puts {name} at {math.degrees(q):+.1f} deg, outside its limits '
+                                   f'{math.degrees(lo):+.1f}..{math.degrees(hi):+.1f} deg (arm.yaml); fix teleop.yaml')
+        self.goto_speed = math.radians(param('goto_speed_deg_s', 20.0))
+        if not 0.0 < self.goto_speed <= self.model['max_joint_velocity_rad_s'] + 1e-9:
+            raise RuntimeError('goto_speed_deg_s must be above 0 and at most max_joint_speed_deg_s (arm.yaml)')
+        self.gotos = 0
+        self.going = False                        # True while moving to the goto pose
+        self.goto_deadline = 0.0
 
         self.health = Health(limits={n: tuple(l) for n, l in zip(self.names, self.limits)})
         self.joint_time = -math.inf
@@ -186,10 +204,26 @@ class Teleop(Node):
         self.refresh_health()
         moving = self.sup.step(self.health, now)
         qdot = np.zeros(5)
-        if self.sup.recenters != self.recenters:    # D-pad left: this Joy-Con pose = iron straight down
+        if self.sup.recenters != self.recenters:    # minus: this Joy-Con pose = iron straight down
             self.recenters = self.sup.recenters
-            self.set_neutral('D-pad left')
-        if moving:
+            self.set_neutral('minus')
+        if self.sup.gotos != self.gotos:            # D-pad left: move to the goto pose
+            self.gotos = self.sup.gotos
+            self.start_goto(moving, now)
+        if self.going and (not moving or self.sup.mode != 'translation' or any(self.sup.axes)):
+            self.going = False
+            self.sup.log(now, 'goto pose cancelled')
+            self.get_logger().info('Move to the goto pose cancelled (stick, L, ZL or OFF).')
+        if moving and self.going:
+            q = np.array([self.health.joints[n] for n in self.names])
+            qdot, done = joint_move_step(q, self.goto_target, self.goto_speed)
+            if done or now > self.goto_deadline:
+                self.going = False
+                qdot = np.zeros(5)
+                text = 'reached the goto pose' if done else 'goto pose: stopped (not reached in time)'
+                self.sup.log(now, text)
+                self.get_logger().info(text[0].upper() + text[1:] + '.')
+        elif moving:
             q = np.array([self.health.joints[n] for n in self.names])
             linear, angular = self.command(q)
             if any(linear) or any(angular):
@@ -208,6 +242,19 @@ class Teleop(Node):
         self.log_changes()
         self.publish_status(now)
 
+    def start_goto(self, moving, now):
+        if not moving:
+            self.get_logger().warning('D-pad left: turn the arm ON (D-pad right) first, then press D-pad left '
+                                      'to move to the goto pose.')
+            return
+        q = np.array([self.health.joints[n] for n in self.names])
+        far = float(np.max(np.abs(self.goto_target - q)))
+        self.goto_deadline = now + far / self.goto_speed + 3.0
+        self.going = True
+        self.sup.log(now, 'moving to the goto pose')
+        self.get_logger().info(f'Moving to the goto pose ({math.degrees(far):.0f} deg on the furthest joint). '
+                               'Stick, L or ZL cancels.')
+
     def set_neutral(self, why):
         if self.orient.r is None:
             self.get_logger().warning('No Joy-Con motion data yet, so its pose cannot be the neutral.')
@@ -224,7 +271,7 @@ class Teleop(Node):
         if self.orient.r is None:
             return [0., 0., 0.], [0., 0., 0.]
         if self.neutral is None:
-            self.set_neutral('first ZL press; hold the Joy-Con upright and press D-pad left to set it properly')
+            self.set_neutral('first ZL press; hold the Joy-Con upright and press minus to set it properly')
         target = iron_target(hand_tilt(self.neutral, self.orient.r, self.long_axis), **self.hand_cfg)
         direction = self.robot.fk('iron', q)[:3, 0]      # the iron (tool +X) in the world frame
         w = point_velocity(direction, target, self.hand_gain)
@@ -267,7 +314,7 @@ class Teleop(Node):
 
     def publish_status(self, now):
         data = self.sup.status(now)
-        data.update(schema=2, servo={'code': self.health.servo_code, 'message': self.health.servo_message,
+        data.update(schema=2, goto=self.going, servo={'code': self.health.servo_code, 'message': self.health.servo_message,
                                      'text': SERVO_NAMES.get(self.health.servo_code, 'no status')},
                     controller=self.health.controller, joints=self.joint_rows(),
                     feedback_age=round(min(self.health.joints_age, 999.0), 3),
